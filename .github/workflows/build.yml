@@ -1,0 +1,30 @@
+name: Build NumGTA CW (.nwa)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer toolchain ARM + Pillow
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi
+          pip install pillow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Convertir vraie carte (si assets/map.png) + Compiler NumGTA_CW.nwa
+        run: |
+          DIR=$(find . -maxdepth 3 -type f -name "Makefile" -exec dirname {} \; | head -n 1)
+          cd "$DIR"
+          if [ -f assets/map.png ]; then python3 tools/map_from_image.py assets/map.png; fi
+          make
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp output/NumGTA_CW.nwa "$GITHUB_WORKSPACE/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NumGTA_CW-nwa
+          path: out/NumGTA_CW.nwa
